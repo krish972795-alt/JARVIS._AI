@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ff7a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<title>JARVIS AI Mobile</title>
+<style>
+:root{
+  --bg:#000;--ember:#ff7a1a;--flame:#ffb347;--core:#fff2c4;
+  --panel:rgba(13,7,3,.92);--card:rgba(26,14,6,.86);--border:rgba(255,122,26,.3);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000;color:var(--core);font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+#gate{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at center,#1d0d03,#000 72%);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;overflow-y:auto}
+#gate.show{display:flex}
+.auth-card{width:100%;max-width:340px;background:rgba(16,8,3,.94);border:1px solid var(--border);border-radius:20px;padding:20px 18px;display:flex;flex-direction:column;gap:12px;box-shadow:0 16px 48px rgba(0,0,0,.65)}
+.auth-card h1{margin:0;font-size:22px;letter-spacing:.2em;color:var(--flame)}
+.auth-sub{font-size:11px;color:#d6a979;line-height:1.4}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;background:#0a0502;border:1px solid var(--border);border-radius:999px;padding:3px}
+.auth-tabs button{background:none;border:none;color:#b88456;font-size:12px;font-weight:700;padding:8px;border-radius:999px;cursor:pointer}
+.auth-tabs button.active{background:linear-gradient(135deg,var(--flame),var(--ember));color:#000}
+.auth-subtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.auth-subtabs button{background:#0a0502;border:1px solid var(--border);color:#c99668;font-size:11px;font-weight:700;padding:7px;border-radius:10px;cursor:pointer}
+.auth-subtabs button.active{background:rgba(255,122,26,.22);border-color:var(--ember);color:#fff2c4}
+.auth-card input{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:#0c0602;color:#fff;font-size:13px;outline:none;font-family:inherit}
+.auth-btn{width:100%;padding:11px;border-radius:999px;border:none;background:linear-gradient(135deg,var(--flame),var(--ember));color:#000;font-weight:800;font-size:14px;cursor:pointer}
+.auth-div{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.12em;color:#8e5b31;text-transform:uppercase}
+.auth-div::before,.auth-div::after{content:'';flex:1;height:1px;background:rgba(255,122,26,.25)}
+#googleBtnWrap{display:flex;justify-content:center;min-height:40px}
+.auth-note{font-size:10px;color:#a06b3d;line-height:1.35}
+.acct-row{display:flex;align-items:center;gap:10px}
+.acct-av{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--flame),var(--ember));color:#000;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.acct-av img{width:100%;height:100%;object-fit:cover}
+.acct-meta{flex:1;min-width:0;text-align:left}
+.acct-name{font-size:13px;font-weight:700;color:#fff2c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct-email{font-size:11px;color:#b88456;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.view{position:fixed;inset:0 0 64px 0;z-index:5;display:none;flex-direction:column;padding:12px 12px 10px 12px}
+.view.active{display:flex}
+.hdr{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px;font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--flame)}
+.badge{font-size:10px;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:rgba(255,122,26,.16);color:#ffd9a8}
+.scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:13px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:11px;letter-spacing:.12em;color:var(--flame);text-transform:uppercase}
+.field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#ffd9a8}
+.field input,.field select,.field textarea{background:#0b0602;border:1px solid var(--border);color:#fff;padding:9px 11px;border-radius:10px;font-size:13px;outline:none;font-family:inherit}
+.pill{cursor:pointer;border:1px solid var(--border);background:rgba(24,12,5,.88);color:#ffd9a8;padding:9px 14px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.solid{background:linear-gradient(135deg,var(--flame),var(--ember));color:#000;border:none;font-weight:700}
+.pill.active{background:var(--ember);color:#000;border-color:var(--flame)}
+
+/* Orb */
+.orb-hud{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding-bottom:10px}
+.cap{font-size:14px;color:#ffe4be;text-align:center;text-shadow:0 2px 10px #000;max-width:94%;min-height:22px}
+.stline{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a05d28}
+.stline b{color:var(--ember)}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+
+/* Chat */
+.chat-strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.chat-chip{white-space:nowrap;font-size:11px;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:#120803;color:#ffd9a8;display:flex;align-items:center;gap:6px}
+.chat-chip.active{background:rgba(255,122,26,.28);border-color:var(--ember);color:#fff;font-weight:700}
+.chat-wrap{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:9px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:12px}
+.msg{max-width:86%;padding:9px 13px;border-radius:14px;font-size:13px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:rgba(255,122,26,.26);border:1px solid rgba(255,179,71,.42);color:#fff}
+.msg.assistant{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid rgba(255,122,26,.2)}
+.composer{display:flex;gap:6px;margin-top:8px;align-items:center}
+.composer input{flex:1;background:#0c0602;border:1px solid var(--border);color:#fff;padding:11px 14px;border-radius:999px;font-size:14px;outline:none}
+
+/* Lists */
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,122,26,.16);font-size:12px}
+.del{background:none;border:none;color:#a06b3d;font-size:15px;font-weight:700}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.gal img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid var(--border)}
+
+/* Bottom Tabs */
+.tabbar{position:fixed;bottom:0;left:0;right:0;height:64px;z-index:20;background:rgba(9,5,2,.97);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(4,1fr)}
+.tabbar button{background:none;border:none;color:#996436;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tabbar button i{width:10px;height:10px;border-radius:3px;background:#4d2509;display:block}
+.tabbar button.active{color:#fff2c4}
+.tabbar button.active i{background:linear-gradient(135deg,var(--flame),var(--ember));box-shadow:0 0 8px var(--ember)}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1f1005;border:1px solid var(--ember);color:#fff2c4;padding:8px 16px;border-radius:999px;font-size:12px;z-index:70;display:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="gate">
+  <div class="auth-card">
+    <h1>J · A · R · V · I · S</h1>
+    <div class="auth-sub">Username, Gmail ya Google se login karein.<br>Har user ki chats, memory, notes & images bilkul alag aur private rahengi!</div>
+
+    <div id="googleSec" style="display:flex;flex-direction:column;gap:8px">
+      <div id="googleBtnWrap">
+        <button class="pill" style="width:100%;padding:10px;border-radius:999px;font-size:13px" onclick="showGate('Google Sign-In ke liye admin .env mein GOOGLE_CLIENT_ID set karein. Tab tak neeche Username/Gmail se Sign Up karein!')">Continue with Google (Setup Needed)</button>
+      </div>
+      <div class="auth-div">ya username / email se</div>
+    </div>
+
+    <div class="auth-tabs">
+      <button id="tabLogin" class="active" onclick="setAuthMode('login')">Login</button>
+      <button id="tabSignup" onclick="setAuthMode('signup')">Sign Up</button>
+    </div>
+
+    <div id="signupKindRow" class="auth-subtabs" style="display:none">
+      <button id="kindUser" class="active" onclick="setSignupKind('username')">Username</button>
+      <button id="kindEmail" onclick="setSignupKind('email')">Gmail / Email</button>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <input id="authName" type="text" placeholder="Aapka Naam (optional)" style="display:none" autocomplete="name">
+      <input id="authEmail" type="text" placeholder="Username ya Gmail / Email" autocomplete="username">
+      <input id="authPass" type="password" placeholder="Password (min 6 chars)" autocomplete="current-password" onkeydown="if(event.key==='Enter')submitAuth()">
+      <input id="authPin" type="password" inputmode="numeric" maxlength="12" placeholder="Invite Access PIN" style="display:none">
+      <button class="auth-btn" id="authSubmitBtn" onclick="submitAuth()">Sign In</button>
+    </div>
+
+    <div id="gateErr" style="font-size:12px;color:#fda4af;min-height:16px"></div>
+    <div id="googleNote" class="auth-note" style="display:none">Tip: "Continue with Google" button enable karne ke liye admin <code>.env</code> mein <code>GOOGLE_CLIENT_ID</code> set karein.</div>
+  </div>
+</div>
+
+<!-- 1. ORB HOME -->
+<div class="view active" id="v-orb">
+  <div class="hdr"><span>J · A · R · V · I · S  MOBILE</span><span class="badge" id="provBadge">READY</span></div>
+  <div class="orb-hud">
+    <div class="cap" id="orbCap">Tap orb ya "Speak" dabayein!</div>
+    <div class="stline">STATE <b id="stLbl">idle</b></div>
+    <div class="row">
+      <button class="pill solid" onclick="startMicOnce()">Speak</button>
+      <button class="pill" id="liveBtn" onclick="toggleLive()">Live Talk</button>
+      <button class="pill" onclick="stopVoice()">Stop</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. CHAT (ChatGPT-Style Threads) -->
+<div class="view" id="v-chat">
+  <div class="hdr"><span>CHATS</span><button class="pill" style="padding:4px 11px;font-size:11px" onclick="newChat()">+ New Chat</button></div>
+  <div class="chat-strip" id="chatStrip"></div>
+  <div class="chat-wrap" id="msgs"></div>
+  <div class="composer">
+    <input id="chatIn" placeholder="Boliye ya type karein..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="pill" style="padding:10px 12px" onclick="startMicOnce()">Mic</button>
+    <button class="pill solid" style="padding:10px 14px" onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<!-- 3. IMAGES (Detail-First Studio) -->
+<div class="view" id="v-images">
+  <div class="hdr"><span>IMAGE STUDIO</span><span class="badge">DETAIL-FIRST</span></div>
+  <div class="scroll">
+    <div class="card">
+      <h3>Har Choti Detail Batayein</h3>
+      <div class="field">Main Subject & Pose<input id="imSubj" placeholder="e.g. KJ BUILDS bold white title ya glowing robot"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div class="field">Style<select id="imStyle"><option>YouTube Thumbnail Bold</option><option>Minimal Vector Logo</option><option>Photorealistic Cinematic</option><option>3D Render</option><option>Anime</option><option>Cyberpunk</option></select></div>
+        <div class="field">Ratio<select id="imAspect"><option value="1:1">1:1</option><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="4:5">4:5</option></select></div>
+      </div>
+      <div class="field">Background<input id="imBg" placeholder="e.g. Black background / futuristic lab"></div>
+      <div class="field">Lighting & Mood<input id="imLight" placeholder="e.g. orange glow / golden rim light"></div>
+      <div class="field">Colors<input id="imColors" placeholder="e.g. white text / black & amber"></div>
+      <div class="field">Camera Angle<input id="imCam" placeholder="e.g. low-angle hero / centered"></div>
+      <div class="field">Exact Text on Image (Sharp Typography!)<input id="imText" placeholder="e.g. KJ BUILDS"></div>
+      <div class="field">Micro Details / Avoid<input id="imExtras" placeholder="sharp focus, no watermark, no blur"></div>
+      <div class="row">
+        <button class="pill" onclick="enhanceImg()">1. Enhance Prompt</button>
+        <button class="pill solid" onclick="genImg()">2. Generate</button>
+      </div>
+      <div class="field">Final Prompt (editable)<textarea id="imPrompt" rows="3"></textarea></div>
+      <div id="imSt" style="font-size:11px;color:#ffb347"></div>
+      <img id="imPrev" style="width:100%;border-radius:12px;display:none;border:1px solid var(--border)">
+      <a id="imDl" class="pill" style="text-align:center;text-decoration:none;display:none" download>Download Image</a>
+    </div>
+    <div class="card">
+      <h3>Gallery</h3>
+      <div class="gal" id="imGal"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. MORE (Account, Voices, Language, Memory, Notes, API Pool) -->
+<div class="view" id="v-more">
+  <div class="hdr"><span>SETTINGS & TOOLS</span><span class="badge">310+ VOICES</span></div>
+  <div class="scroll">
+    <div class="card">
+      <h3>Account (Private Data)</h3>
+      <div class="acct-row">
+        <div class="acct-av" id="acctAv">J</div>
+        <div class="acct-meta">
+          <div class="acct-name" id="acctName">-</div>
+          <div class="acct-email" id="acctEmail">-</div>
+        </div>
+        <span class="badge" id="acctProv">EMAIL</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span id="acctQuota" style="font-size:11px;color:#b88456">Private chats & memory active</span>
+        <button class="pill" style="padding:6px 12px;font-size:11px" onclick="logout()">Logout</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Language & Voice</h3>
+      <div class="field">Reply Language<select id="langSel" onchange="savePrefs({language:this.value})"><option value="hinglish">Hinglish</option><option value="hindi">Hindi (Devanagari)</option><option value="english">English</option></select></div>
+      <div class="field">Search Voices<input id="vq" placeholder="Indian female, Neerja, Swara, British..." oninput="loadVoices()"></div>
+      <div id="vList" style="max-height:170px;overflow-y:auto;display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+    <div class="card">
+      <h3>Quick Notes & To-Do</h3>
+      <div style="display:flex;gap:6px"><input id="noteIn" placeholder="New task..." style="flex:1;background:#0b0602;border:1px solid var(--border);color:#fff;padding:8px 10px;border-radius:10px"><button class="pill" onclick="addNote()">Add</button></div>
+      <div id="notesList" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+    <div class="card">
+      <h3>Long-Term Memory</h3>
+      <div style="display:flex;gap:6px"><input id="memIn" placeholder="Remember fact..." style="flex:1;background:#0b0602;border:1px solid var(--border);color:#fff;padding:8px 10px;border-radius:10px"><button class="pill" onclick="addMem()">Add</button></div>
+      <div id="memList" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+    <div class="card">
+      <h3>Multi-API Pool Status</h3>
+      <div id="poolBox" style="display:flex;flex-direction:column;gap:5px"></div>
+      <div class="field" style="margin-top:4px">Optional Backup Groq/Gemini Key (saved only in your browser)<input id="clientKeyIn" type="password" placeholder="gsk_... ya AIza... (optional)" onchange="saveClientKey(this.value)"></div>
+      <div style="font-size:10px;color:#a06b3d">Note: Mobile-only mode runs without Windows PC access (no PC file/mouse/ADB/Wi-Fi CSI control).</div>
+    </div>
+  </div>
+</div>
+
+<div class="tabbar">
+  <button class="active" data-v="orb"><i></i>Orb</button>
+  <button data-v="chat"><i></i>Chat</button>
+  <button data-v="images"><i></i>Images</button>
+  <button data-v="more"><i></i>More</button>
+</div>
+<audio id="player"></audio>
+<div class="toast" id="toast"></div>
+
+<script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+let TOK = localStorage.getItem('jm_tok') || '';
+let currentUser = null, authMode = 'login', signupKind = 'username', googleCid = '', pinRequired = false, gsiLoaded = false;
+let chats = [], activeChatId = '', curView = 'orb', liveOn = false, speaking = false, listening = false;
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.style.display='block';clearTimeout(window._tt);window._tt=setTimeout(()=>t.style.display='none',2400);}
+
+function showGate(msg=''){
+  document.getElementById('gate').classList.add('show');
+  document.getElementById('gateErr').textContent=msg;
+}
+
+async function api(url, method='GET', body=null){
+  const h={};
+  if(TOK) h['X-Jarvis-Token']=TOK;
+  const opts={method, headers:h, credentials:'same-origin'};
+  if(body!==null){h['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+  const r=await fetch(url, opts);
+  if(r.status===401||r.status===403){
+    if(r.status===401){TOK='';localStorage.removeItem('jm_tok');currentUser=null;}
+    const errTxt=r.status===403?'Trial expired ya PIN zaroori hai.':'Dobara sign in karein.';
+    showGate(errTxt);
+    throw new Error('auth');
+  }
+  return r;
+}
+
+function setSignupKind(kind){
+  signupKind=kind;
+  document.getElementById('kindUser').classList.toggle('active',kind==='username');
+  document.getElementById('kindEmail').classList.toggle('active',kind==='email');
+  const inp=document.getElementById('authEmail');
+  if(kind==='username'){
+    inp.type='text';
+    inp.placeholder='Naya Username (e.g. hardik_01)';
+    inp.autocomplete='username';
+  } else {
+    inp.type='email';
+    inp.placeholder='Gmail / Email address';
+    inp.autocomplete='email';
+  }
+  document.getElementById('gateErr').textContent='';
+}
+
+function setAuthMode(mode){
+  authMode=mode;
+  document.getElementById('tabLogin').classList.toggle('active',mode==='login');
+  document.getElementById('tabSignup').classList.toggle('active',mode==='signup');
+  document.getElementById('signupKindRow').style.display=mode==='signup'?'grid':'none';
+  document.getElementById('authName').style.display=mode==='signup'?'block':'none';
+  const inp=document.getElementById('authEmail');
+  if(mode==='signup'){
+    setSignupKind(signupKind);
+  } else {
+    inp.type='text';
+    inp.placeholder='Username ya Gmail / Email';
+    inp.autocomplete='username';
+  }
+  document.getElementById('authPass').autocomplete=mode==='signup'?'new-password':'current-password';
+  document.getElementById('authPin').style.display=(mode==='signup' && pinRequired)?'block':'none';
+  document.getElementById('authSubmitBtn').textContent=mode==='signup'?'Create Account':'Sign In';
+  document.getElementById('gateErr').textContent='';
+}
+
+function updateAccountCard(user, quota){
+  currentUser=user||null;
+  if(!user) return;
+  document.getElementById('acctName').textContent=user.name||'User';
+  document.getElementById('acctEmail').textContent=user.display_id || user.email || (user.username?('@'+user.username):'');
+  document.getElementById('acctProv').textContent=(user.provider||'email').toUpperCase();
+  const av=document.getElementById('acctAv');
+  if(user.picture){
+    av.innerHTML='';
+    const img=document.createElement('img');
+    img.src=user.picture;
+    img.alt=user.name||'User';
+    img.referrerPolicy='no-referrer';
+    av.appendChild(img);
+  } else {
+    av.textContent=(user.name||user.username||user.email||'J').trim().charAt(0).toUpperCase();
+  }
+  if(quota){
+    const qEl=document.getElementById('acctQuota');
+    if(quota.trial_days!==undefined) qEl.dataset.td=quota.trial_days;
+    const ql=quota.limit>0?`Today: ${quota.used}/${quota.limit} msgs`:`Today: ${quota.used} msgs · Unlimited`;
+    qEl.textContent=Number(quota.trial_days||0)>0?`${ql} · ${quota.trial_days}d trial`:ql;
+  }
+  const ckEl=document.getElementById('clientKeyIn');
+  if(ckEl && !ckEl.value) ckEl.value=localStorage.getItem('jm_ck')||'';
+  document.getElementById('orbCap').textContent=`Welcome ${user.name||'boss'}! Tap orb ya "Speak" dabayein.`;
+}
+
+function onAuthSuccess(d){
+  TOK=d.token||'';
+  if(TOK) localStorage.setItem('jm_tok',TOK);
+  document.getElementById('gate').classList.remove('show');
+  document.getElementById('gateErr').textContent='';
+  document.getElementById('authPass').value='';
+  if(d.prefs?.language) langSel.value=d.prefs.language;
+  updateAccountCard(d.user, d.quota);
+  chats=[];activeChatId='';
+  loadChats().catch(()=>{});
+  toast(`Welcome, ${d.user?.name||'User'}!`);
+}
+
+async function submitAuth(){
+  const idVal=document.getElementById('authEmail').value.trim();
+  const password=document.getElementById('authPass').value;
+  const name=document.getElementById('authName').value.trim();
+  const pin=document.getElementById('authPin').value.trim();
+  const errEl=document.getElementById('gateErr');
+  errEl.textContent='';
+  if(!idVal || !password){errEl.textContent='Username/Email aur password dono dalein.';return;}
+  const ep=authMode==='signup'?'/api/auth/register':'/api/auth/login';
+  const body=authMode==='signup'
+    ?(signupKind==='username'?{mode:'username',username:idVal,password,name,pin}:{mode:'email',email:idVal,password,name,pin})
+    :{identifier:idVal,password};
+  const btn=document.getElementById('authSubmitBtn');
+  btn.disabled=true;
+  const oldTxt=btn.textContent;
+  btn.textContent='Please wait...';
+  try{
+    const r=await fetch(ep,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json();
+    if(!d.ok){
+      errEl.textContent=d.error||'Login failed.';
+      if(r.status===403 && pinRequired){
+        const pinEl=document.getElementById('authPin');
+        pinEl.style.display='block';
+        pinEl.focus();
+      }
+      return;
+    }
+    onAuthSuccess(d);
+  }catch(e){errEl.textContent='Server se connect nahi ho paya.';}
+  finally{btn.disabled=false;btn.textContent=oldTxt;}
+}
+
+async function handleGoogleCredential(resp){
+  const errEl=document.getElementById('gateErr');
+  errEl.textContent='Google login verify ho raha hai...';
+  const pin=document.getElementById('authPin').value.trim();
+  try{
+    const r=await fetch('/api/auth/google',{
+      method:'POST',
+      credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({credential:resp.credential, pin}),
+    });
+    const d=await r.json();
+    if(!d.ok){
+      if(r.status===403 && pinRequired){
+        document.getElementById('authPin').style.display='block';
+      }
+      errEl.textContent=d.error||'Google login failed.';
+      return;
+    }
+    onAuthSuccess(d);
+  }catch(e){errEl.textContent='Google verification error.';}
+}
+
+function initGoogleButton(cid){
+  if(!cid) return;
+  document.getElementById('googleSec').style.display='flex';
+  if(pinRequired) document.getElementById('authPin').style.display='block';
+  const render=()=>{
+    if(!window.google?.accounts?.id) return;
+    window.google.accounts.id.initialize({client_id:cid, callback:handleGoogleCredential});
+    const wrap=document.getElementById('googleBtnWrap');
+    wrap.innerHTML='';
+    window.google.accounts.id.renderButton(wrap,{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:290});
+  };
+  if(gsiLoaded){render();return;}
+  gsiLoaded=true;
+  const s=document.createElement('script');
+  s.src='https://accounts.google.com/gsi/client';
+  s.async=true;
+  s.defer=true;
+  s.onload=render;
+  document.head.appendChild(s);
+}
+
+async function logout(){
+  stopVoice();
+  try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin',headers:TOK?{'X-Jarvis-Token':TOK}:{}});}catch(e){}
+  TOK='';localStorage.removeItem('jm_tok');currentUser=null;
+  chats=[];activeChatId='';
+  document.getElementById('chatStrip').innerHTML='';
+  document.getElementById('msgs').innerHTML='';
+  document.getElementById('imGal').innerHTML='';
+  document.getElementById('imPrev').style.display='none';
+  document.getElementById('imDl').style.display='none';
+  document.getElementById('notesList').innerHTML='';
+  document.getElementById('memList').innerHTML='';
+  document.getElementById('orbCap').textContent='Login karein to start!';
+  setAuthMode('login');
+  showGate('');
+  if(googleCid) initGoogleButton(googleCid);
+}
+
+function setState(st){document.getElementById('stLbl').textContent=st;}
+
+async function loadChats(){
+  const d=await (await api('/api/chats')).json();
+  chats=d.chats||[];
+  if(!activeChatId || !chats.some(c=>c.id===activeChatId)) activeChatId=chats[0]?.id||'';
+  const strip=document.getElementById('chatStrip'); strip.innerHTML='';
+  for(const c of chats){
+    const ch=document.createElement('div');
+    ch.className='chat-chip'+(c.id===activeChatId?' active':'');
+    ch.textContent=c.title;
+    ch.onclick=()=>{activeChatId=c.id;renderMsgs();loadChats();};
+    if(chats.length>1){
+      const x=document.createElement('span');x.textContent='×';x.style.opacity='.6';
+      x.onclick=async(e)=>{e.stopPropagation();await api('/api/chats/delete','POST',{id:c.id});loadChats();};
+      ch.appendChild(x);
+    }
+    strip.appendChild(ch);
+  }
+  renderMsgs();
+}
+function renderMsgs(){
+  const c=chats.find(x=>x.id===activeChatId);
+  const box=document.getElementById('msgs'); box.innerHTML='';
+  for(const m of (c?.messages||[])){
+    const d=document.createElement('div');d.className='msg '+m.role;d.textContent=m.content;box.appendChild(d);
+  }
+  box.scrollTop=box.scrollHeight;
+}
+async function newChat(){
+  const d=await (await api('/api/chats/new','POST')).json();
+  activeChatId=d.chat.id; await loadChats();
+}
+async function askAI(text, speakAfter=true){
+  setState('thinking');
+  document.getElementById('orbCap').textContent='Soch raha hoon...';
+  const ck=localStorage.getItem('jm_ck')||'';
+  const payload={chat_id:activeChatId,text};
+  if(ck){
+    payload.client_keys=ck.startsWith('AIza')?{gemini:ck}:{groq:ck};
+  }
+  const d=await (await api('/api/chat','POST',payload)).json();
+  if(d.ok){
+    activeChatId=d.chat_id;
+    document.getElementById('orbCap').textContent=d.reply.slice(0,180);
+    if(d.provider) document.getElementById('provBadge').textContent=d.provider.split('/')[0].trim();
+    if(d.quota && currentUser){
+      updateAccountCard(currentUser, {used:d.quota[0], limit:d.quota[1], trial_days: (document.getElementById('acctQuota').dataset.td||0)});
+    }
+    await loadChats();
+    if(speakAfter) await playTTS(d.reply);
+    else setState('idle');
+  } else {setState('idle');}
+}
+async function sendChat(){
+  const i=document.getElementById('chatIn');const t=i.value.trim();if(!t)return;i.value='';
+  await askAI(t, true);
+}
+async function playTTS(text){
+  try{
+    setState('speaking');speaking=true;
+    const res=await api('/api/tts','POST',{text});
+    const url=URL.createObjectURL(await res.blob());
+    const p=document.getElementById('player');p.src=url;
+    p.onended=()=>{speaking=false;setState('idle');if(liveOn) setTimeout(startMicOnce,250);};
+    await p.play();
+  }catch(e){speaking=false;setState('idle');if(liveOn)setTimeout(startMicOnce,400);}
+}
+function stopVoice(){
+  const p=document.getElementById('player');p.pause();p.currentTime=0;
+  speaking=false;liveOn=false;document.getElementById('liveBtn').classList.remove('active');setState('idle');
+}
+function toggleLive(){
+  liveOn=!liveOn;
+  document.getElementById('liveBtn').classList.toggle('active',liveOn);
+  if(liveOn){toast('Live Talk ON!');startMicOnce();}
+  else stopVoice();
+}
+function startMicOnce(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Voice input browser me unsupported hai — type karein.');liveOn=false;return;}
+  if(location.protocol!=='https:' && location.hostname!=='localhost' && location.hostname!=='127.0.0.1'){
+    toast('Phone mic ke liye HTTPS link (Render) chahiye — abhi Chat me type karein!');
+    liveOn=false;return;
+  }
+  if(speaking) stopVoice();
+  const rec=new SR();rec.lang='en-IN';listening=true;setState('listening');
+  document.getElementById('orbCap').textContent='Sun raha hoon... boliye!';
+  rec.onresult=async(e)=>{listening=false;const t=e.results[0][0].transcript;document.getElementById('orbCap').textContent=t;await askAI(t,true);};
+  rec.onerror=()=>{listening=false;setState('idle');toast('Mic permission allow karein ya Chat me type karein.');if(liveOn)setTimeout(startMicOnce,900);};
+  rec.onend=()=>{listening=false;};
+  rec.start();
+}
+function saveClientKey(v){
+  const clean=(v||'').trim();
+  if(clean) localStorage.setItem('jm_ck',clean);
+  else localStorage.removeItem('jm_ck');
+  toast(clean?'Backup key browser me save ho gayi!':'Backup key cleared.');
+}
+
+// Images
+function _imDet(){return{subject:imSubj.value.trim(),style:imStyle.value,aspect_ratio:imAspect.value,background:imBg.value.trim(),lighting:imLight.value.trim(),colors:imColors.value.trim(),camera_angle:imCam.value.trim(),text_overlay:imText.value.trim(),extras:imExtras.value.trim()};}
+async function enhanceImg(){
+  const d=_imDet();if(!d.subject){toast('Main subject likhein!');return;}
+  imSt.textContent='Enhancing prompt...';
+  const r=await (await api('/api/images/enhance','POST',{details:d})).json();
+  if(r.ok){imPrompt.value=r.prompt;imSt.textContent='Prompt ready! Generate dabayein.';}
+  else imSt.textContent=r.error;
+}
+async function genImg(){
+  const d=_imDet();const prompt=imPrompt.value.trim();
+  if(!d.subject && !prompt){toast('Details likhein!');return;}
+  imSt.textContent='Generating...';
+  const r=await (await api('/api/images/generate','POST',{details:d,prompt,aspect_ratio:d.aspect_ratio})).json();
+  if(!r.ok){imSt.textContent=r.error;return;}
+  const url='/api/images/file?name='+encodeURIComponent(r.filename);
+  imPrev.src=url;imPrev.style.display='block';
+  imDl.href=url;imDl.download=r.filename;imDl.style.display='inline-block';
+  imSt.textContent=`Done! ${r.provider} · ${r.size_kb} KB`;
+  loadGal();
+}
+async function loadGal(){
+  const d=await (await api('/api/images')).json();
+  imGal.innerHTML='';
+  for(const it of (d.images||[])){
+    const img=document.createElement('img');img.src='/api/images/file?name='+encodeURIComponent(it.filename);
+    img.onclick=()=>{imPrev.src=img.src;imPrev.style.display='block';imDl.href=img.src;imDl.style.display='inline-block';};
+    imGal.appendChild(img);
+  }
+}
+
+// More
+async function savePrefs(p){await api('/api/prefs','POST',p);toast('Saved!');}
+async function loadVoices(){
+  const d=await (await api('/api/voices?q='+encodeURIComponent(vq.value.trim()||'Indian'))).json();
+  vList.innerHTML='';
+  for(const v of (d.voices||[])){
+    const r=document.createElement('div');r.className='list-item';
+    const s=document.createElement('span');s.textContent=`${v.friendly} · ${v.gender}`;
+    const b=document.createElement('button');b.className='pill';b.style.padding='4px 10px';b.textContent='Use';
+    b.onclick=()=>savePrefs({voice:v.short_name});
+    r.appendChild(s);r.appendChild(b);vList.appendChild(r);
+  }
+}
+async function loadMemNotes(){
+  const d=await (await api('/api/memory')).json();
+  notesList.innerHTML='';
+  (d.notes||[]).forEach((n,i)=>{
+    const r=document.createElement('div');r.className='list-item';
+    const s=document.createElement('span');s.textContent=(n.done?'✅ ':'⬜ ')+n.text;s.onclick=async()=>{await api('/api/notes/toggle','POST',{index:i});loadMemNotes();};
+    const x=document.createElement('button');x.className='del';x.textContent='×';x.onclick=async()=>{await api('/api/notes/delete','POST',{index:i});loadMemNotes();};
+    r.appendChild(s);r.appendChild(x);notesList.appendChild(r);
+  });
+  memList.innerHTML='';
+  (d.memory||[]).forEach((m,i)=>{
+    const r=document.createElement('div');r.className='list-item';
+    const s=document.createElement('span');s.textContent=m;
+    const x=document.createElement('button');x.className='del';x.textContent='×';x.onclick=async()=>{await api('/api/memory/delete','POST',{index:i});loadMemNotes();};
+    r.appendChild(s);r.appendChild(x);memList.appendChild(r);
+  });
+}
+async function addNote(){if(!noteIn.value.trim())return;await api('/api/notes/add','POST',{text:noteIn.value.trim()});noteIn.value='';loadMemNotes();}
+async function addMem(){if(!memIn.value.trim())return;await api('/api/memory/add','POST',{fact:memIn.value.trim()});memIn.value='';loadMemNotes();}
+async function loadPool(){
+  const d=await (await api('/api/providers')).json();
+  poolBox.innerHTML='';
+  for(const p of (d.providers||[])){
+    const r=document.createElement('div');r.className='list-item';
+    r.innerHTML=`<span>${p.label}</span><span>${p.status==='ready'?'🟢 READY':p.status==='cooldown'?'🟡 WAIT':'⚪ OFF'}</span>`;
+    poolBox.appendChild(r);
+  }
+}
+
+document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>{
+  curView=b.dataset.v;
+  document.querySelectorAll('.tabbar button').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+curView));
+  if(curView==='chat')loadChats();
+  if(curView==='images')loadGal();
+  if(curView==='more'){loadVoices();loadMemNotes();loadPool();}
+});
+
+async function boot(){
+  const headers={};
+  if(TOK) headers['X-Jarvis-Token']=TOK;
+  const info=await (await fetch('/api/info',{credentials:'same-origin',headers})).json();
+  googleCid=info.google_client_id||'';
+  pinRequired=!!info.pin_required;
+  if(googleCid){
+    document.getElementById('googleNote').style.display='none';
+    initGoogleButton(googleCid);
+  } else {
+    document.getElementById('googleNote').style.display='block';
+  }
+  if(!info.authenticated){
+    TOK='';localStorage.removeItem('jm_tok');
+    setAuthMode('login');
+    showGate('');
+    return;
+  }
+  if(info.expired){
+    showGate('Aapka trial period khatam ho gaya hai.');
+    return;
+  }
+  document.getElementById('gate').classList.remove('show');
+  langSel.value=info.prefs?.language||'hinglish';
+  updateAccountCard(info.user, info.quota);
+  loadChats().catch(()=>{});
+}
+boot();
+
+// Full 3D Ember Particle Orb (touch-reactive)
+(function(){
+  const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+  let W,H,R,cx,cy,mx=0,my=0,tx=0,ty=0;
+  function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight;R=Math.min(W,H)*.33;cx=W/2;cy=H*.42;}
+  addEventListener('resize',rs);rs();
+  addEventListener('pointermove',e=>{mx=(e.clientX/W-.5)*2;my=(e.clientY/H-.5)*2;});
+  cv.addEventListener('pointerdown',()=>{if(curView==='orb')startMicOnce();});
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};
+  const N=44,pts=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.399963;pts.push([Math.cos(a)*r,y,Math.sin(a)*r]);}
+  const edges=[];for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const dx=pts[i][0]-pts[j][0],dy=pts[i][1]-pts[j][1],dz=pts[i][2]-pts[j][2];if(dx*dx+dy*dy+dz*dz<.72)edges.push([i,j]);}
+  const spikes=[];for(let i=0;i<30;i++){const u=rnd()*2-1,t=rnd()*6.28,s=Math.sqrt(1-u*u);spikes.push({d:[s*Math.cos(t),u,s*Math.sin(t)],l:.9+rnd()*.55,p:rnd()*6.28});}
+  const P=[];for(let i=0;i<900;i++)P.push({r:.95+Math.pow(rnd(),1.5)*.65,a:rnd()*6.28,s:(rnd()*.4+.1)*(rnd()<.5?-1:1),tx:rnd()*3.14,tz:rnd()*3.14,z:rnd()*1.3+.4,h:rnd()});
+  function rot(v,ax,ay,az){let[x,y,z]=v,c=Math.cos(az),s=Math.sin(az);[x,y]=[x*c-y*s,x*s+y*c];c=Math.cos(ax);s=Math.sin(ax);[y,z]=[y*c-z*s,y*s+z*c];c=Math.cos(ay);s=Math.sin(ay);[x,z]=[x*c+z*s,-x*s+z*c];return[x,y,z];}
+  function proj(v){const k=3.2/(3.2-v[2]*.88);return[cx+v[0]*R*k,cy+v[1]*R*k,k];}
+  let t0=performance.now();
+  function frame(now){
+    const t=(now-t0)/1000,dim=curView==='orb'?1:.2,b=(listening||speaking)?.45:0;
+    tx+=(mx*.45-tx)*.04;ty+=(my*.3-ty)*.04;
+    const ax=-.22+ty,ay=t*.36+tx,az=t*.08,pulse=1+Math.sin(t*2.2)*.04+b*.1;
+    ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(0,0,0,.35)';ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation='lighter';
+    const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.45);
+    g.addColorStop(0,'rgba(255,140,40,'+((.35+b*.2)*dim)+')');g.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+    const pp=pts.map(p=>proj(rot([p[0]*pulse,p[1]*pulse,p[2]*pulse],ax,ay,az)));
+    ctx.strokeStyle='rgba(255,140,40,'+(.38*dim)+')';ctx.lineWidth=.8;ctx.beginPath();
+    for(const e of edges){ctx.moveTo(pp[e[0]][0],pp[e[0]][1]);ctx.lineTo(pp[e[1]][0],pp[e[1]][1]);}ctx.stroke();
+    ctx.lineWidth=1.8;ctx.strokeStyle='rgba(255,190,90,'+(.65*dim)+')';ctx.beginPath();
+    for(const sp of spikes){const L=sp.l*(1+.16*Math.sin(t*1.6+sp.p)+b*.2);const a=proj(rot([sp.d[0]*.1,sp.d[1]*.1,sp.d[2]*.1],ax,ay,az)),c2=proj(rot([sp.d[0]*L,sp.d[1]*L,sp.d[2]*L],ax,ay,az));ctx.moveTo(a[0],a[1]);ctx.lineTo(c2[0],c2[1]);}ctx.stroke();
+    for(const pt of P){pt.a+=pt.s*.015*(1+b*1.6);const v=rot(rot([Math.cos(pt.a)*pt.r*pulse,0,Math.sin(pt.a)*pt.r*pulse],pt.tx,0,pt.tz),ax,ay,az),s2=proj(v);ctx.fillStyle='rgba(255,'+(150+pt.h*80|0)+',50,'+((.3+.7*((v[2]+1.6)/3.2))*dim).toFixed(2)+')';ctx.fillRect(s2[0],s2[1],pt.z*s2[2],pt.z*s2[2]);}
+    const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.2*pulse);
+    cg.addColorStop(0,'rgba(255,252,225,'+dim+')');cg.addColorStop(.4,'rgba(255,195,85,'+(.85*dim)+')');cg.addColorStop(1,'rgba(255,105,15,0)');
+    ctx.fillStyle=cg;ctx.beginPath();ctx.arc(cx,cy,R*.2*pulse,0,6.28);ctx.fill();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
