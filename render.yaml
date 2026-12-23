@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: jarvis-ai-mobile
+    env: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: AUTH_SECRET
+        generateValue: true
+      - key: ADMIN_KEY
+        generateValue: true
+      - key: ACCESS_PIN
+        value: "001"
+      - key: TRIAL_DAYS
+        value: "2"
+      - key: DAILY_MSG_LIMIT
+        value: "50"
+      - key: ALERT_WEBHOOK_URL
+        sync: false
